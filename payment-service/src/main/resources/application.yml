@@ -1,0 +1,14 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: payment-service
+
+grpc:
+  client:
+    order-service:
+      # Local: localhost. Docker overrides with static://order-service:9090
+      # For horizontal scaling (e.g. K8s): use profile "k8s" or set address to dns:///order-service
+      address: static://localhost:9090
+      negotiation-type: plaintext

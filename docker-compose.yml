@@ -1,0 +1,45 @@
+# demo-proto is a shared gRPC library (not a runnable app). It is built and
+# bundled into order-service and payment-service during their image builds.
+# No service discovery: payment-service uses static gRPC address to order-service.
+services:
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    ports:
+      - "8081:8081"
+      - "9090:9090"
+    environment:
+      - GRPC_SERVER_PORT=9090
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - grpc-demo
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      - GRPC_CLIENT_ORDER_SERVICE_ADDRESS=static://order-service:9090
+    depends_on:
+      order-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - grpc-demo
+
+networks:
+  grpc-demo:
+    driver: bridge

@@ -1,0 +1,21 @@
+# Kubernetes profile: use DNS so multiple order-service pods are discovered and load-balanced.
+#
+# Not loaded automatically. You must activate this profile when running in K8s, e.g. in your
+# payment-service Deployment:
+#
+#   env:
+#     - name: SPRING_PROFILES_ACTIVE
+#       value: k8s
+#
+# How it works:
+# - dns:///order-service resolves via K8s DNS. With a normal ClusterIP Service you get
+#   one VIP (K8s load-balances connections). With a headless Service (clusterIP: None)
+#   you get one A record per pod, and round_robin distributes calls across them.
+# - default-load-balancing-policy: round_robin only matters when DNS returns multiple
+#   addresses (e.g. headless Service). Otherwise a single address is used.
+grpc:
+  client:
+    order-service:
+      address: dns:///order-service:9090
+      negotiation-type: plaintext
+      default-load-balancing-policy: round_robin
